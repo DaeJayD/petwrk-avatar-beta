@@ -1,0 +1,16 @@
+{
+  "name": "petwrk-avatar-engine",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --import tsx --test test.mts"
+  },
+  "dependencies": {
+    "sharp": "^0.34.5",
+    "@xmldom/xmldom": "^0.9.12",
+    "tsx": "^4.20.6",
+    "libheif-js": "^1.23.7",
+    "ajv": "^8.17.1"
+  }
+}

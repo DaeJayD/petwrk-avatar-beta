@@ -36,6 +36,14 @@ function RoomPage({ owner }: { owner: string }) {
 
   async function generate() {
     if (!photo || pending) return;
+    if (owner === "guest") {
+      setError("Sign in to generate an avatar. You can still visit a demo pet.");
+      return;
+    }
+    if (photo.size > 10 * 1024 * 1024) {
+      setError("Choose a photo under 10 MB.");
+      return;
+    }
     const form = new FormData();
     form.append("species", species);
     form.append("photo", photo);
@@ -48,8 +56,17 @@ function RoomPage({ owner }: { owner: string }) {
         return;
       }
       setAvatar(data);
-    } catch {
-      setError("Avatar generation is unavailable. Try again or visit a demo pet.");
+    } catch (error) {
+      const status = (error as { response?: { status?: number } })?.response?.status;
+      const messages: Record<number, string> = {
+        401: "Sign in again to generate an avatar.",
+        403: "Sign in to generate an avatar.",
+        413: "Choose a photo under 10 MB.",
+        422: "Choose a clearer photo of one pet and check the species.",
+        429: "Generation is busy or the limit was reached. Try again later.",
+        504: "Generation took too long. Please retry.",
+      };
+      setError(messages[status ?? 0] ?? "Avatar generation is unavailable. Try again or visit a demo pet.");
     } finally {
       setPending(false);
     }

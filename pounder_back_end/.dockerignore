@@ -1,0 +1,7 @@
+venv
+.venv
+.gitignore
+.dockerignore
+avatar_engine/node_modules
+avatar_engine/.env*
+avatar_engine/**/__pycache__

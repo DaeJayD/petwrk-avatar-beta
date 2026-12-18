@@ -1,29 +1,35 @@
 # Pets Room integration
 
-The web route is /pets-room. Mobile opens Pets Room from the pet leaderboard or the preview welcome screen. Both bundled demo animals work without the generation endpoint. Photo generation requires a backend endpoint.
+The web route is /pets-room. Mobile opens Pets Room from the pet leaderboard or the preview welcome screen. Both bundled demo animals work without the generation endpoint.
 
-## Backend handoff
+## Generation backend
 
-Set NEXT_PUBLIC_API_BASE_URL (Next) and EXPO_PUBLIC_API_BASE_URL (Expo) to the API root including /api. Use an HTTPS host reachable from the phone. Keep provider credentials on the server.
+This review contains changed files only. Apply them to the Petwrk checkout. Django mounts avatar_engine.urls at /api/pets-room/. Guests can use both demos. Signed-in clients send multipart POST /api/pets-room/avatars/ with species (dog or cat) and photo (one binary image up to 10 MiB). The engine checks decoded images, normalizes them and sends a resized photo to Gemini. Notify owners before enabling uploads.
 
-Both apps use their existing API client and send POST /pets-room/avatars/ relative to that root. The multipart fields are species (dog or cat) and photo (one binary image). Use the authenticated account for ownership. Decide whether to support guests before enabling generation for them. Validate decoded format, dimensions and upload size independently of filenames. Keep uploads private and define expiry for photos and generated assets.
+### Server configuration
 
-Return HTTP 200 or 201 with the completed room within the 180-second client timeout.
+1. Provision Node 24, npm and an authenticated Rive CLI with signing allowance in the Django runtime. The current Python-only Docker image needs those tools added by the deployment team. In pounder_back_end/avatar_engine run npm ci --omit=dev on the target OS. Keep designs, src and web alongside worker.mts. Run npm test to compile and inspect both species with simulated analysis and no publish. From pounder_back_end run python -m unittest avatar_engine.test_api in an isolated test environment.
+2. Supply GEMINI_API_KEY as a backend secret. Optional PETWRK_GEMINI_MODEL and PETWRK_GEMINI_FALLBACK select enabled Gemini model IDs. PETWRK_NODE and RIVE_BIN can specify executable paths. Do not expose credentials in client builds. Each successful generation invokes Rive local signing and can consume publishing allowance.
+3. Set PETWRK_SCENE_ORIGIN to the public HTTPS origin serving Django, e.g. https://api.example.org without /api. Set PETWRK_ROOM_CACHE to a configured shared Django cache alias. For example, with redis installed and a private Redis URL, add this to settings after defining CACHES and importing os.
 
-```json
-{
-  "id": "pet_42",
-  "species": "cat",
-  "version": 33,
-  "sceneUrl": "https://assets.example.org/rooms/pet_42.riv"
+```python
+CACHES["rooms"] = {
+    "BACKEND": "django.core.cache.backends.redis.RedisCache",
+    "LOCATION": os.environ["PETWRK_REDIS_URL"],
 }
 ```
 
-- Return a stable, nonempty string ID per pet, the requested species and numeric version 33. A queued job would require client polling changes.
-- Serve a runtime-compatible signed Rive binary at the HTTPS URL. The asset fetch uses no API authorization header. Use a scoped expiring URL and allow browser GET from the app origin. Preserve query parameters and allow enough time for download and retry.
-- Preserve the v33 Pets Room artboard, Pets Room interactions state machine and default view model from the bundled dog.riv and cat.riv. Keep command, motion, careSnapshot, stats, bond, welcome and furnishing bindings. Personalization must preserve script signatures. Test with a genuinely different coat and eye color for each species.
-- Return non-2xx for invalid input, denied access, quota or service errors. Clients currently show a generic retry message. Avoid logging photos or signed URLs.
-- Care and bond state are device-local, keyed by owner, species and avatar ID. The generated scene URL is held in memory. Cross-device sync and reopening a saved avatar need a lookup and URL renewal API plus client wiring.
+Use PETWRK_ROOM_CACHE=rooms for that example. Allow multi-megabyte binary values and use the same Django secret across replicas. Configure CORS for the web origin, permit multipart overhead, and allow more than 150 seconds at the proxy. The worker times out at 150 seconds and both clients at 180. Requests are throttled to five per user per hour with one render per process. Use shared throttle storage and enforce provider budgets at deployment.
+
+4. Point NEXT_PUBLIC_API_BASE_URL and EXPO_PUBLIC_API_BASE_URL at the API root including /api. Verify both species with real credentials on staging. Successful HTTP 201 responses look like
+
+```json
+{"id":"<generation-id>","species":"cat","version":33,"sceneUrl":"https://api.example.org/api/pets-room/scenes/<signed-token>.riv"}
+```
+
+The scene URL is a bearer link valid for 15 minutes. Rive downloads it without JWT. Redact paths from logs. The server deletes temporary projects after rendering. Care and bond remain device-local and each generation gets a new ID. Permanent storage, account sync and link renewal are separate work.
+
+Errors include 400/413/422 for uploads, 401/403 for access, 429 for load or throttling, 502 for export failure, 503 for configuration, provider or signing issues, and 504 for timeout. A missing or expired scene returns 404.
 
 ## Clean checks
 

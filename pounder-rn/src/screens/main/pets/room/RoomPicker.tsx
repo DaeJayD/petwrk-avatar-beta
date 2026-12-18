@@ -30,6 +30,14 @@ export default function RoomPicker({ owner, onBack }: { owner: string; onBack: (
 
   async function generate() {
     if (!photo || busy) return;
+    if (owner === "guest") {
+      setMessage("Sign in to generate an avatar. You can still visit a demo pet.");
+      return;
+    }
+    if ((photo.fileSize ?? 0) > 10 * 1024 * 1024) {
+      setMessage("Choose a photo under 10 MB.");
+      return;
+    }
     setBusy(true);
     setMessage("");
     try {
@@ -47,8 +55,17 @@ export default function RoomPicker({ owner, onBack }: { owner: string; onBack: (
         return;
       }
       open({ species, avatar: data });
-    } catch {
-      setMessage("Avatar generation is unavailable. Try again or visit a demo pet.");
+    } catch (error) {
+      const status = (error as { response?: { status?: number } })?.response?.status;
+      const messages: Record<number, string> = {
+        401: "Sign in again to generate an avatar.",
+        403: "Sign in to generate an avatar.",
+        413: "Choose a photo under 10 MB.",
+        422: "Choose a clearer photo of one pet and check the species.",
+        429: "Generation is busy or the limit was reached. Try again later.",
+        504: "Generation took too long. Please retry.",
+      };
+      setMessage(messages[status ?? 0] ?? "Avatar generation is unavailable. Try again or visit a demo pet.");
     } finally {
       setBusy(false);
     }

@@ -1,0 +1,177 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Photo-guided coded appearance",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "coat",
+    "face",
+    "ears",
+    "muzzle",
+    "eyes",
+    "marking",
+    "fur",
+    "headSize",
+    "bodyLength",
+    "muzzleLength",
+    "earStyle",
+    "tailStyle",
+    "chest",
+    "socks",
+    "blaze",
+    "patches"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "coat": {
+      "type": "string",
+      "pattern": "^#[0-9A-Fa-f]{6}$"
+    },
+    "face": {
+      "type": "string",
+      "pattern": "^#[0-9A-Fa-f]{6}$"
+    },
+    "ears": {
+      "type": "string",
+      "pattern": "^#[0-9A-Fa-f]{6}$"
+    },
+    "muzzle": {
+      "type": "string",
+      "pattern": "^#[0-9A-Fa-f]{6}$"
+    },
+    "eyes": {
+      "type": "string",
+      "pattern": "^#[0-9A-Fa-f]{6}$"
+    },
+    "marking": {
+      "type": "string",
+      "pattern": "^#[0-9A-Fa-f]{6}$"
+    },
+    "fur": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "headSize": {
+      "type": "number",
+      "minimum": 0.85,
+      "maximum": 1.15
+    },
+    "bodyLength": {
+      "type": "number",
+      "minimum": 0.85,
+      "maximum": 1.15
+    },
+    "muzzleLength": {
+      "type": "number",
+      "minimum": 0.75,
+      "maximum": 1.2
+    },
+    "chest": {
+      "type": "boolean"
+    },
+    "socks": {
+      "type": "boolean"
+    },
+    "blaze": {
+      "type": "boolean"
+    },
+    "earStyle": {
+      "enum": [
+        "drop",
+        "pointed"
+      ]
+    },
+    "tailStyle": {
+      "enum": [
+        "curled",
+        "straight"
+      ]
+    },
+    "patches": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "region",
+          "color",
+          "x",
+          "y",
+          "size"
+        ],
+        "properties": {
+          "region": {
+            "enum": [
+              "torso",
+              "head"
+            ]
+          },
+          "color": {
+            "type": "string",
+            "pattern": "^#[0-9A-Fa-f]{6}$"
+          },
+          "x": {
+            "type": "number",
+            "minimum": -0.4,
+            "maximum": 0.4
+          },
+          "y": {
+            "type": "number",
+            "minimum": -0.25,
+            "maximum": 0.25
+          },
+          "size": {
+            "type": "number",
+            "minimum": 0.08,
+            "maximum": 0.35
+          }
+        }
+      }
+    },
+    "rigSize": {
+      "type": "number",
+      "minimum": 0.75,
+      "maximum": 1.25,
+      "description": "Owner-selected overall rig size relative to original Otty; absent means 1. Photo analysis must not infer physical size."
+    },
+    "rigProfile": {
+      "type": "string",
+      "enum": [
+        "otty",
+        "compact",
+        "long-body",
+        "long-legged"
+      ]
+    },
+    "pace": {
+      "type": "number",
+      "minimum": 0.8,
+      "maximum": 1.2
+    },
+    "bounce": {
+      "type": "number",
+      "minimum": 0.8,
+      "maximum": 1.2
+    },
+    "posture": {
+      "type": "number",
+      "minimum": -0.1,
+      "maximum": 0.1
+    },
+    "greeting": {
+      "type": "boolean"
+    },
+    "touchResponse": {
+      "type": "string",
+      "enum": [
+        "rollover",
+        "affection"
+      ]
+    }
+  }
+}
